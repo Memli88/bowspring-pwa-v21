@@ -4,6 +4,7 @@ import { V, Q, M, D2R, clamp } from './math.js';
 import { torus, disc, roundedSlab, loft, SpriteBatch, NB } from './gl.js';
 import { BONES, B, bind, frames, boneDQ, skin } from './rig.js';
 import { pose as handPose, SHAPES } from './hand.js';
+import { Wear } from './wear.js';
 import { variant, normals } from './palm3d.js';
 import { Locks } from './hair.js';
 import { Face } from './face.js';
@@ -100,6 +101,7 @@ export class Figure {
       return { arrays, mesh: R.buffers(arrays, g.idx, ['pos', 'nor', 'col']), it: { ...one3(), fig: true, skinned: true, ...extra } };
     };
     const body = skinned(G.body, { shadow: true, mode: 0, tex: T.skin }); body.it.mesh = body.mesh;
+    this.wear = new Wear(R, body);
     const eyes = skinned(G.eyes, { mode: 1, tex: T.eye }); eyes.it.mesh = eyes.mesh;
     // ---- hand and foot regions: reshaped for the taco / hero forms, and shown in the 3D close-up
     const limbs = {};
@@ -155,8 +157,6 @@ export class Figure {
       d[0] *= mx; dn[0] *= mx;
       const wd = Q.rot(q, d), wn = Q.rot(q, dn);
       for (let j = 0; j < 3; j++) { A.pos[t * 3 + j] = base.pos[t * 3 + j] + wd[j]; A.nor[t * 4 + j] = base.nor[t * 4 + j] + wn[j]; }
-      const painted = Math.abs(paint.col[o] - g.col[o]) + Math.abs(paint.col[o + 1] - g.col[o + 1]) + Math.abs(paint.col[o + 2] - g.col[o + 2]) > .02;
-      A.col[t * 4] = paint.col[o]; A.col[t * 4 + 1] = paint.col[o + 1]; A.col[t * 4 + 2] = paint.col[o + 2]; A.col[t * 4 + 3] = painted ? .8 : 0;
     }
     return true;
   }
@@ -252,7 +252,8 @@ export class Figure {
         let changed = false;
         for (const name in P.limbs) { const l = P.limbs[name]; changed = this._form(l, this.formW, S.contact[(l.part === 'hand' ? 'H' : 'F') + l.k] ? .45 : 1) || changed; }   // a planted palm or sole bends less
         if (changed) for (const n of ['pos', 'nor', 'col']) this.R.refill(P.body.mesh, n, P.body.arrays[n]);
-        const b = P.body.it; b.skin = skinA; b.musOn = musOn; b.breath = .0045 * breath; items.push(b);
+        const b = P.body.it; b.skin = skinA; b.musOn = musOn; b.breath = .0045 * breath; items.push(b, { ...b, off: .0022, shadow: false });
+        items.push({ mesh: this.wear.update(this.dq, t), ...this.mat4(), color: [1, 1, 1], vcol: true, spec: .5, shin: 40, wrap: .3, alpha: skinA > .002 ? skinA : .96 });
         const e = P.eyes.it; e.skin = skinA; e.musOn = musOn; items.push(e);
         // head-rigid parts
         const fh = frames(S)[B.head], q = Q.mul(fh.q, conj(this.head0.q)), tr = V.sub(fh.p, Q.rot(q, this.head0.p));
@@ -323,7 +324,7 @@ export class Figure {
     }
     // ---------------- ground (top of the mat is exactly y = 0, where hands and feet stand) ----------------
     place(this.glow, [0, -.014, 0], ID, one); place(this.mat, [0, -.006, 0], ID, one); place(this.matEdge, [0, -.0048, 0], ID, one);
-    if (!ctx.under) items.unshift(this.mat, this.matEdge, this.glow);
+    if (!ctx.under) items.unshift(this.mat, this.matEdge);
     let bi = 0; const blob = (p, r) => { if (bi >= this.blobs.length) return; const it = this.blobs[bi++]; place(it, [p[0], .0008, p[2]], ID, [r, 1, r]); it.alpha = .15; items.splice(3, 0, it); };
     for (const k of ['R', 'L']) {
       if (S.contact['H' + k]) { const q = S.H[k].qHand; for (const z of [.02, .13]) blob(V.add(S.H[k].wrist, Q.rot(q, [0, 0, z])), .045); }

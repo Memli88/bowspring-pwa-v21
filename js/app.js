@@ -130,23 +130,8 @@ function panel(force) {
   if (force || el.dataset.k !== A.tab + A.idx) { el.innerHTML = h; el.dataset.k = A.tab + A.idx; } else el.innerHTML = h;
 }
 const hud = document.createElement('div'); hud.id = 'hud'; document.body.appendChild(hud);
-$('#layers').insertAdjacentHTML('beforeend', '<button class="chip" id="bFocus">' + tr('زوم دست', 'Hand zoom') + '</button>');
-$('#bFocus').onclick = (e) => {
-  A.focus = ((A.focus || 0) + 1) % 5; A.faceAt = null; e.currentTarget.textContent = tr(['زوم دست', 'زوم پا', 'زوم باندا', 'زوم صورت', 'کل بدن'], ['Hand zoom', 'Foot zoom', 'Bandha zoom', 'Face zoom', 'Full body'])[A.focus];
-  if (A.focus === 4) cam.zoom = 1; else if (!A.focus) { cam.yaw = 38; cam.pit = 14; }
-};
 const tags = [[tr('مولا', 'Mula'), '#59ff8c'], [tr('اودیانا', 'Uddiyana'), '#33f2ff'], [tr('گلوی باز', 'Open throat'), '#a894ff']].map(([n, c]) => { const e = document.createElement('div'); e.className = 'btag'; e.textContent = n; e.style.color = c; e.hidden = true; document.body.appendChild(e); return e; });
 const lab = document.createElement('div'); lab.id = 'clab'; lab.hidden = true; lab.innerHTML = `<span>${tr('تاکو', 'Taco')}</span><span>${tr('هیرو', 'Hero')}</span>`; document.body.appendChild(lab);
-['hand', 'foot'].forEach((part) => {
-  const b = document.createElement('button'); b.className = 'chip'; b.dataset.c = part; b.textContent = part === 'hand' ? tr('کف دست ۳D', '3D palm') : tr('کف پا ۳D', '3D sole'); $('#layers').appendChild(b);
-  b.onclick = () => {
-    A.close = A.close === part ? null : part; lab.hidden = !A.close; document.body.classList.toggle('close', !!A.close);
-    cam.yaw = A.close ? 0 : 38; cam.pit = A.close ? 0 : 14; cam.zoom = 1;
-    document.querySelectorAll('[data-c]').forEach((x) => x.classList.toggle('on', x.dataset.c === A.close));
-  };
-});
-const ub = document.createElement('button'); ub.className = 'chip'; ub.textContent = tr('از زیر', 'From below'); $('#layers').appendChild(ub);
-ub.onclick = () => { A.under = !A.under; ub.classList.toggle('on', A.under); cam.pit = A.under ? -60 : 14; };
 // drawer
 $('#dset').insertAdjacentHTML('beforeend', `<label>${tr('مدت', 'Length')} <select id="optLen"><option value="full">${tr('کامل (حدود', 'Full (about')} ${fa(Math.round((HOLD + TRANS * STEPS.length) / 60))} ${tr('دقیقه', 'min')})</option><option value="15">${tr('فشرده (۱۵ دقیقه)', 'Short (15 min)')}</option></select></label>`);
 $('#optLen').onchange = (e) => { K = e.target.value === '15' ? K15 : 1; go(0, true); };
@@ -225,7 +210,7 @@ function frame(now) {
   fig.bandNow = [(ex || br.hold ? 1 : .4) * str(0), (ex ? 1 : .12) * str(1), (br.hold && !ex ? 1 : .12) * str(2)];
   if (Math.floor(now / 200) !== frame.h) { frame.h = Math.floor(now / 200);
     const top = MUSCLE_IDS.map((id) => { let v = Math.max(...mus[id]); if (fig.dd) v = Math.min(1, v * .7 + .55 * fig.dd.w(id)); return [id, v]; }).sort((a, b) => b[1] - a[1]).slice(0, 4);
-    hud.innerHTML = (fig.dd ? `<b>${cyc < 2 ? tr('دیگ: پنجه پایین و جلو', 'Dig: forefoot down and forward') : tr('درگ: کشش به عقب و بالا', 'Drag: pull back and up')}</b>` : '') + top.map(([id, v]) => `<div>${MUSCLE_FA[id]} ${fa(Math.round(v * 100))}${PCT}<i style="width:${v * 90}px;background:rgb(${actColor(v).map((x) => Math.round(x * 255))})"></i></div>`).join('') + tr(['گلوی باز', 'اودیانا (دنده‌ها بالا)', 'مولا (کف لگن)'], ['Open throat', 'Uddiyana (ribs up)', 'Mula (pelvic floor)']).map((n, i) => `<div style="opacity:${fig.bandNow[2 - i] > .5 ? 1 : .35}">${fig.bandNow[2 - i] > .5 ? '●' : '○'} ${n}</div>`).join(''); }
+    hud.innerHTML = (fig.dd ? `<b>${cyc < 2 ? tr('دیگ: پنجه پایین و جلو', 'Dig: forefoot down and forward') : tr('درگ: کشش به عقب و بالا', 'Drag: pull back and up')}</b>` : '') + top.map(([id, v]) => `<div>${MUSCLE_FA[id]} ${fa(Math.round(v * 100))}${PCT}<i style="width:${v * 90}px;background:rgb(${actColor(v).map((x) => Math.round(x * 255))})"></i></div>`).join('') + tr(['گلوی باز', 'اودیانا (دنده‌ها بالا)', 'مولا (کف لگن)'], ['Open throat', 'Uddiyana (ribs up)', 'Mula (pelvic floor)']).map((n, i) => `<div style="opacity:${fig.bandNow[2 - i] > .5 ? 1 : .35}">${fig.bandNow[2 - i] > .5 ? '●' : '○'} ${n}</div>`).join('') + (d.c.back === 'taco' ? `<div>● ${tr('دست تاکو', 'Taco hand')}</div>` : ''); }
   const face = A.focus === 4;          // the bandha glow would sit on the face
   const rest = EYES_CLOSED.includes(d.st.id) && A.t >= TRANS * .7;
   const o = fig.update(S, { mood: { rest, breath: br.b, hold: br.hold }, layers: face ? { ...A.layers, bandha: false } : A.layers, breath: br.b, t: now / 1000, mus, band, P, props: d.props, hold: br.hold, form: d.c.back, under: A.under });

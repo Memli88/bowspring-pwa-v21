@@ -49,7 +49,7 @@ function build(g, part, hero, bindOnly) {
     if (hand) {
       if (hero) {   // hollow centre, raised mounds
         pos[i + 1] += .011 * g2(x, z, 0, .048, .022, .03);
-        if (under) pos[i + 1] -= .004 * (g2(x, z, .032, .03, .014, .022) + g2(x, z, -.03, .035, .011, .03) + g2(x, z, -.002, .086, .034, .009));
+        if (under && !bindOnly) pos[i + 1] -= .004 * (g2(x, z, .032, .03, .014, .022) + g2(x, z, -.03, .035, .011, .03) + g2(x, z, -.002, .086, .034, .009));
       } else if (z < .11) pos[i + 1] -= 9 * Math.min(Math.abs(x), .045) ** 2;   // the whole palm folds into a C
     } else if (hero) {   // lifted arch, higher on the inner side
       pos[i + 1] += .017 * Math.exp(-(((z - .04) / .042) ** 2)) * (.45 + .55 * clamp((x + .03) / .06, 0, 1)) * clamp((-.02 - y) / .04, 0, 1);

@@ -68,3 +68,5 @@ body.close #hud,body.close .btag{display:none}
 #langSw{display:flex;align-items:center;gap:6px;padding:0 18px 10px;font-size:13px;color:var(--mu)}#langSw span{margin-inline-end:auto}
 #langSw button{padding:6px 16px;border-radius:10px;background:#ffffff0a;border:1px solid var(--line);color:var(--mu)}#langSw button.on{color:var(--tx);background:#4fe3c126;border-color:#4fe3c166}
 html[dir=ltr] #tFa{font-size:15.5px}
+
+#top,#island,#layers{text-shadow:0 1px 3px rgba(0,0,0,.75)}
